@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estímulos · Bienestar UniEspinal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+<div class="chat">
+  <header class="barra">
+    <div class="marca"><i aria-hidden="true"></i>Estímulos <small>· Bienestar UniEspinal</small></div>
+    <button id="nueva" class="boton" type="button">Nueva conversación</button>
+  </header>
+  <div id="datos" class="datos" aria-live="polite"></div>
+
+  <section id="portada" class="portada">
+    <h1>¿En qué te ayudo hoy?</h1>
+    <p>Consulta los estímulos de Bienestar de UniEspinal, revisa si cumples los requisitos, radica tu solicitud y síguela desde aquí.</p>
+    <div class="accesos">
+      <button type="button" data-texto="¿Qué estímulos hay?"><b>Ver estímulos</b><span>Beneficios y convocatorias</span></button>
+      <button type="button" data-texto="¿A cuáles puedo aplicar?"><b>¿A cuáles aplico?</b><span>Según tu estrato y tu situación</span></button>
+      <button type="button" data-texto="Quiero radicar una solicitud"><b>Radicar solicitud</b><span>Paso a paso, con tus documentos</span></button>
+      <button type="button" data-texto="¿Cómo va mi solicitud?"><b>Seguir mi solicitud</b><span>Con tu documento y radicado</span></button>
+    </div>
+  </section>
+
+  <main id="conversacion" role="log" aria-live="polite"></main>
+
+  <footer class="pie">
+    <form id="formulario" class="caja-mensaje">
+      <input id="mensaje" maxlength="500" autocomplete="off" aria-label="Escribe tu mensaje" placeholder="Escribe tu mensaje…">
+      <button id="enviar" type="submit" aria-label="Enviar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+    <small>Prototipo académico: no es un canal oficial. Confirma siempre con Bienestar Universitario.</small>
+  </footer>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+  const nuevoId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID()
+      : 's-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12));
+  let sesion = nuevoId();
+
+  function crear(etiqueta, clase, texto) {
+    const nodo = document.createElement(etiqueta);
+    if (clase) nodo.className = clase;
+    if (texto !== undefined) nodo.textContent = texto;
+    return nodo;
+  }
+  function agregar(nodo) {
+    $('conversacion').append(nodo);
+    nodo.scrollIntoView({behavior: 'smooth', block: 'end'});
+    return nodo;
+  }
+  // Cada línea de una tarjeta se dibuja según cómo empieza.
+  const MARCAS = [['✔', 'ok', '✓'], ['✘', 'no', '✕'], ['☐', 'pendiente', '○'], ['⚠', 'alerta', '!'], ['?', 'pendiente', '?']];
+  function linea(texto) {
+    for (const [simbolo, clase, icono] of MARCAS) {
+      if (texto.startsWith(simbolo + ' ')) {
+        const fila = crear('p', 'fila ' + clase);
+        fila.append(crear('i', '', icono), crear('span', '', texto.slice(simbolo.length + 1)));
+        return fila;
+      }
+    }
+    return crear('p', /^\d{1,2} [a-z]{3} · /.test(texto) ? 'historia' : '', texto);
+  }
+  function tarjeta(t) {
+    const nodo = crear('article', 'tarjeta');
+    const titulo = crear('h2', '', t.titulo);
+    if (t.etiqueta) titulo.append(crear('span', 'pildora ' + (t.tono || 'neutra'), t.etiqueta));
+    nodo.append(titulo);
+    for (const texto of t.lineas) nodo.append(linea(texto));
+    const fuente = crear('p', 'fuente');
+    fuente.append(crear('span', '', t.fuente));
+    if (!t.verificado) fuente.append(crear('span', 'pildora', 'Ejemplo sin verificar'));
+    nodo.append(fuente);
+    return nodo;
+  }
+  function mostrarSugerencias(lista) {
+    if (!lista || !lista.length) return;
+    const caja = crear('div', 'sugerencias');
+    for (const texto of lista) {
+      const boton = crear('button', '', texto);
+      boton.type = 'button';
+      boton.addEventListener('click', () => enviar(texto));
+      caja.append(boton);
+    }
+    agregar(caja);
+  }
+  function mostrarDatos(texto) {
+    $('datos').textContent = texto ? 'En esta conversación: ' + texto : '';
+  }
+  function mostrarRespuesta(data) {
+    agregar(crear('div', 'msg agente', data.respuesta));
+    for (const t of data.tarjetas) agregar(tarjeta(t));
+    if (data.aviso) agregar(crear('p', 'nota', data.aviso));
+    mostrarSugerencias(data.sugerencias);
+    mostrarDatos(data.perfil_texto);
+  }
+  async function enviar(texto) {
+    texto = texto.trim();
+    if (!texto || $('enviar').disabled) return;
+    $('portada').hidden = true;
+    document.querySelectorAll('.sugerencias').forEach(n => n.remove());
+    agregar(crear('div', 'msg yo', texto));
+    $('mensaje').value = '';
+    $('enviar').disabled = true;
+    const espera = crear('div', 'escribiendo');
+    espera.setAttribute('aria-label', 'Escribiendo');
+    espera.append(crear('i'), crear('i'), crear('i'));
+    agregar(espera);
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({sesion, mensaje: texto})
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'No se pudo responder.');
+      espera.remove();
+      mostrarRespuesta(data);
+    } catch (error) {
+      espera.remove();
+      agregar(crear('div', 'msg error', error.message));
+    } finally {
+      $('enviar').disabled = false;
+      $('mensaje').focus();
+    }
+  }
+  $('formulario').addEventListener('submit', evento => {
+    evento.preventDefault();
+    enviar($('mensaje').value);
+  });
+  document.querySelectorAll('.accesos button').forEach(boton =>
+      boton.addEventListener('click', () => enviar(boton.dataset.texto)));
+  $('nueva').addEventListener('click', () => {
+    fetch('/api/reiniciar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                             body: JSON.stringify({sesion})}).catch(() => {});
+    sesion = nuevoId();
+    $('conversacion').replaceChildren();
+    $('portada').hidden = false;
+    mostrarDatos('');
+  });
+</script>
+</body>
+</html>

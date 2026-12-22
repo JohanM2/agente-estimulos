@@ -1,0 +1,81 @@
+{% extends "panel_base.html" %}
+{% block titulo %}{{ s.radicado }} · Panel de Bienestar{% endblock %}
+{% block contenido %}
+<p><a href="{{ url_for('panel') }}">← Solicitudes</a></p>
+
+<div class="encabezado">
+  <h1>{{ s.radicado }} <span class="pildora {{ s.estado }}">{{ estados.get(s.estado, s.estado) }}</span></h1>
+</div>
+<div class="hoja">
+  <dl class="ficha">
+    <dt>Estímulo</dt><dd>{{ s.estimulo }} ({{ s.periodo }})</dd>
+    <dt>Estudiante</dt><dd>{{ s.nombre }}</dd>
+    <dt>Documento</dt><dd>{{ s.cedula }}</dd>
+    <dt>Correo</dt><dd>{{ s.correo }}</dd>
+    <dt>Datos declarados</dt>
+    <dd>
+      {% if s.semestre is not none %}semestre {{ s.semestre }} · {% endif %}
+      {% if s.promedio is not none %}promedio {{ s.promedio }} · {% endif %}
+      {% if s.estrato is not none %}{{ 'sin estrato' if s.estrato == 0 else 'estrato ' ~ s.estrato }} · {% endif %}
+      {% if s.titulo_profesional is not none %}{{ 'con' if s.titulo_profesional else 'sin' }} título profesional · {% endif %}
+      {% if s.condiciones %}grupos: {{ s.condiciones|replace(',', ', ')|replace('_', ' ') }} · {% endif %}
+      {% if s.programa %}{{ s.programa }} · {% endif %}
+      <span class="tenue">sin validar: confirme con los documentos</span>
+    </dd>
+    <dt>Radicada</dt><dd>{{ s.creada.strftime('%Y-%m-%d %H:%M') }}</dd>
+    <dt>Cierre de convocatoria</dt><dd>{{ s.fecha_cierre.strftime('%Y-%m-%d') if s.fecha_cierre else 'Por confirmar' }}</dd>
+  </dl>
+</div>
+
+<h2>Documentos</h2>
+<div class="tabla">
+<table>
+  <tbody>
+  {% for d in s.documentos %}
+    <tr>
+      <td>{{ d.nombre }}{% if not d.obligatorio %} <span class="tenue">(opcional)</span>{% endif %}</td>
+      <td>{% if d.recibido %}<span class="pildora ok">Recibido{{ ' ' ~ d.fecha_recibido.strftime('%Y-%m-%d') if d.fecha_recibido }}</span>{% else %}<span class="pildora">Pendiente</span>{% endif %}</td>
+      <td class="num">
+        <form class="en-linea" method="post" action="{{ url_for('panel_documento', documento_id=d.id) }}">
+          <input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+          <input type="hidden" name="recibido" value="{{ '0' if d.recibido else '1' }}">
+          <button class="boton" type="submit">{{ 'Marcar pendiente' if d.recibido else 'Marcar recibido' }}</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td class="tenue">Esta solicitud no tiene documentos requeridos.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Cambiar estado</h2>
+<form class="hoja" method="post" action="{{ url_for('panel_estado', identificador=s.id) }}">
+  <input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+  <label class="campo"><span>Estado</span>
+    <select name="estado">
+      {% for clave, nombre in estados.items() %}
+      <option value="{{ clave }}" {{ 'selected' if clave == s.estado }}>{{ nombre }}</option>
+      {% endfor %}
+    </select></label>
+  <label class="campo"><span>Observación (el estudiante la verá en el chat)</span>
+    <textarea name="nota" rows="3" maxlength="1000"></textarea></label>
+  <button class="boton principal" type="submit">Guardar</button>
+</form>
+
+<h2>Historial</h2>
+<div class="tabla">
+<table>
+  <tbody>
+  {% for paso in s.seguimientos %}
+    <tr>
+      <td class="tenue">{{ paso.fecha.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ estados.get(paso.estado, paso.estado) }}</td>
+      <td>{{ paso.nota or '' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

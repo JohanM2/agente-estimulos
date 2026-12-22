@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block titulo %}Panel de Bienestar{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+<div class="panel">
+  <header class="barra">
+    <div class="marca"><i aria-hidden="true"></i>Panel <small>· Bienestar Universitario</small></div>
+    {% if session.get('panel') %}
+    <form method="post" action="{{ url_for('panel_salir') }}">
+      <input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+      <button class="boton" type="submit">Salir</button>
+    </form>
+    {% endif %}
+  </header>
+  {% if session.get('panel') %}
+  <nav class="pestanas" aria-label="Secciones">
+    <a href="{{ url_for('panel') }}" class="{{ 'activa' if seccion == 'solicitudes' }}">Solicitudes</a>
+    <a href="{{ url_for('panel_convocatorias') }}" class="{{ 'activa' if seccion == 'convocatorias' }}">Convocatorias</a>
+    <a href="{{ url_for('panel_casos') }}" class="{{ 'activa' if seccion == 'casos' }}">Casos</a>
+    <a href="{{ url_for('panel_preguntas') }}" class="{{ 'activa' if seccion == 'preguntas' }}">Preguntas</a>
+    <a href="{{ url_for('panel_reportes') }}" class="{{ 'activa' if seccion == 'reportes' }}">Reportes</a>
+  </nav>
+  {% endif %}
+  {% block contenido %}{% endblock %}
+</div>
+</body>
+</html>

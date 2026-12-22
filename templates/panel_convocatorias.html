@@ -1,0 +1,48 @@
+{% extends "panel_base.html" %}
+{% block titulo %}Convocatorias · Panel de Bienestar{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Convocatorias</h1>
+    <span class="tenue">Sin fechas, el asistente dice «fechas por confirmar» y deja radicar. Con fechas, solo deja radicar entre apertura y cierre.</span>
+  </div>
+</div>
+<div class="tabla">
+<table>
+  <thead><tr><th>Estímulo</th><th>Periodo</th><th>Apertura</th><th>Cierre</th><th>Resultados</th><th></th></tr></thead>
+  <tbody>
+  {% for c in convocatorias %}
+    <tr>
+      <td>{{ c.estimulo }}</td>
+      <td colspan="5">
+        <form method="post" action="{{ url_for('panel_guardar_convocatoria') }}" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+          <input type="hidden" name="id" value="{{ c.id }}">
+          <input name="periodo" value="{{ c.periodo }}" maxlength="40" required aria-label="Periodo" style="width:90px">
+          <input type="date" name="fecha_apertura" value="{{ c.fecha_apertura or '' }}" aria-label="Apertura">
+          <input type="date" name="fecha_cierre" value="{{ c.fecha_cierre or '' }}" aria-label="Cierre">
+          <input type="date" name="fecha_resultados" value="{{ c.fecha_resultados or '' }}" aria-label="Resultados">
+          <button class="boton" type="submit">Guardar</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Nueva convocatoria</h2>
+<form class="hoja" method="post" action="{{ url_for('panel_guardar_convocatoria') }}">
+  <input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+  <label class="campo"><span>Estímulo</span>
+    <select name="estimulo_id" required>
+      {% for e in estimulos %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+    </select></label>
+  <label class="campo" style="max-width:200px"><span>Periodo (ej.: 2027-A)</span>
+    <input name="periodo" maxlength="40" required></label>
+  <label class="campo" style="max-width:200px"><span>Apertura (opcional)</span><input type="date" name="fecha_apertura"></label>
+  <label class="campo" style="max-width:200px"><span>Cierre (opcional)</span><input type="date" name="fecha_cierre"></label>
+  <label class="campo" style="max-width:200px"><span>Resultados (opcional)</span><input type="date" name="fecha_resultados"></label>
+  <button class="boton principal" type="submit">Agregar</button>
+</form>
+{% endblock %}

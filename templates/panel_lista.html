@@ -1,0 +1,41 @@
+{% extends "panel_base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Solicitudes</h1>
+    <span class="tenue">{{ solicitudes|length }} en esta vista</span>
+  </div>
+  <a class="boton" href="{{ url_for('panel_exportar') }}">Exportar a Excel (CSV)</a>
+</div>
+<nav class="filtros" aria-label="Filtrar por estado">
+  <a href="{{ url_for('panel') }}" class="{{ 'activa' if not estado }}">Todas</a>
+  {% for clave, nombre in estados.items() %}
+  <a href="{{ url_for('panel', estado=clave) }}" class="{{ 'activa' if estado == clave }}">{{ nombre }}</a>
+  {% endfor %}
+</nav>
+{% if not solicitudes %}
+<p class="hoja tenue">No hay solicitudes{% if estado %} en este estado{% endif %}.</p>
+{% else %}
+<div class="tabla">
+<table>
+  <thead>
+    <tr><th>Radicado</th><th>Estudiante</th><th>Estímulo</th><th>Estado</th>
+        <th class="num">Docs. faltantes</th><th>Cierre</th><th>Último cambio</th></tr>
+  </thead>
+  <tbody>
+  {% for s in solicitudes %}
+    <tr>
+      <td><a href="{{ url_for('panel_solicitud', identificador=s.id) }}">{{ s.radicado }}</a></td>
+      <td>{{ s.nombre }}<br><span class="tenue">{{ s.cedula }}</span></td>
+      <td>{{ s.estimulo }}</td>
+      <td><span class="pildora {{ s.estado }}">{{ estados.get(s.estado, s.estado) }}</span></td>
+      <td class="num">{{ s.faltantes }}</td>
+      <td>{{ s.fecha_cierre.strftime('%Y-%m-%d') if s.fecha_cierre else 'Por confirmar' }}</td>
+      <td>{{ s.actualizada.strftime('%Y-%m-%d %H:%M') }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

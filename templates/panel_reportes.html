@@ -1,0 +1,57 @@
+{% extends "panel_base.html" %}
+{% block titulo %}Reportes · Panel de Bienestar{% endblock %}
+{% block contenido %}
+{% set total_solicitudes = r.solicitudes|sum(attribute='total') %}
+{% set casos_abiertos = r.casos|selectattr('estado', 'equalto', 'abierto')|sum(attribute='total') %}
+{% set total_consultas = r.consultas|sum(attribute='total') %}
+<div class="encabezado"><h1>Reportes</h1></div>
+
+<div class="cifras">
+  <div><b>{{ total_solicitudes }}</b><span>solicitudes radicadas</span></div>
+  <div><b>{{ casos_abiertos }}</b><span>casos abiertos</span></div>
+  <div><b>{{ total_consultas }}</b><span>mensajes en 30 días</span></div>
+  <div><b>{{ r.sin_respuesta }}</b><span>preguntas sin respuesta</span></div>
+</div>
+
+<h2>Solicitudes por estímulo y estado</h2>
+{% if r.solicitudes %}
+<div class="tabla">
+<table>
+  <thead><tr><th>Estímulo</th><th>Estado</th><th class="num">Total</th></tr></thead>
+  <tbody>
+  {% for fila in r.solicitudes %}
+    <tr><td>{{ fila.estimulo }}</td>
+        <td><span class="pildora {{ fila.estado }}">{{ estados.get(fila.estado, fila.estado) }}</span></td>
+        <td class="num">{{ fila.total }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="hoja tenue">Aún no hay solicitudes.</p>
+{% endif %}
+
+<h2>Qué preguntan los estudiantes (últimos 30 días)</h2>
+{% if r.consultas %}
+{% set nombres = {'catalogo': 'Qué estímulos hay', 'elegibilidad': 'A cuáles puedo aplicar',
+                  'detalle': 'Detalle de un estímulo', 'proceso': 'Cómo es el trámite',
+                  'radicar': 'Radicar solicitud', 'estado': 'Estado de solicitud',
+                  'recuperar': 'Recuperar radicado', 'caso': 'Registrar caso',
+                  'humano': 'Reclamos', 'faq': 'Preguntas frecuentes',
+                  'saludo': 'Saludos', 'despedida': 'Despedidas', 'otro': 'Fuera de tema', 'otra_institucion': 'Otra universidad', 'fuera_de_tema': 'Pedidos ajenos'} %}
+{% set mayor = r.consultas[0].total %}
+<div class="tabla">
+<table>
+  <tbody>
+  {% for fila in r.consultas %}
+    <tr><td style="width: 34%;">{{ nombres.get(fila.intencion, fila.intencion) }}</td>
+        <td><div class="barra-dato" style="width: {{ (100 * fila.total / mayor)|round|int }}%;"></div></td>
+        <td class="num" style="width: 80px;">{{ fila.total }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="hoja tenue">Aún no hay mensajes registrados.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "panel_base.html" %}
+{% block titulo %}Casos · Panel de Bienestar{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Casos</h1>
+    <span class="tenue">Reclamos y situaciones particulares que los estudiantes registraron en el chat.</span>
+  </div>
+</div>
+{% for c in casos %}
+<form id="caso-{{ c.id }}" class="hoja" style="margin-bottom: 14px;" method="post" action="{{ url_for('panel_caso', identificador=c.id) }}">
+  <input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+  <h2 style="margin-top: 0;">{{ c.codigo }} <span class="pildora {{ c.estado }}">{{ 'Resuelto' if c.estado == 'resuelto' else 'Abierto' }}</span></h2>
+  <p class="tenue">{{ c.creado.strftime('%Y-%m-%d %H:%M') }} · documento {{ c.cedula }} · {{ c.correo }}</p>
+  <p>{{ c.descripcion }}</p>
+  <label class="campo"><span>Respuesta (el estudiante la verá en el chat con su documento y el código)</span>
+    <textarea name="respuesta" rows="3" maxlength="2000">{{ c.respuesta or '' }}</textarea></label>
+  <label class="campo" style="max-width: 220px;"><span>Estado</span>
+    <select name="estado">
+      <option value="abierto" {{ 'selected' if c.estado == 'abierto' }}>Abierto</option>
+      <option value="resuelto" {{ 'selected' if c.estado == 'resuelto' }}>Resuelto</option>
+    </select></label>
+  <button class="boton principal" type="submit">Guardar</button>
+</form>
+{% else %}
+<p class="hoja tenue">No hay casos registrados.</p>
+{% endfor %}
+{% endblock %}

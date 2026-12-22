@@ -1,0 +1,72 @@
+{% extends "panel_base.html" %}
+{% block titulo %}Preguntas · Panel de Bienestar{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Preguntas frecuentes</h1>
+    <span class="tenue">El asistente responde con estos textos tal como están escritos.</span>
+  </div>
+</div>
+
+<form class="hoja" method="post" action="{{ url_for('panel_guardar_pregunta') }}">
+  <input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+  <input type="hidden" name="activa" value="1">
+  <label class="campo"><span>Pregunta nueva</span>
+    <input name="pregunta" maxlength="255" required value="{{ sugerida }}" {{ 'autofocus' if sugerida }}></label>
+  <label class="campo"><span>Respuesta</span>
+    <textarea name="respuesta" rows="3" maxlength="4000" required></textarea></label>
+  <label class="campo"><span>Palabras clave, separadas por comas (opcional; ej.: horario, atención)</span>
+    <input name="palabras_clave" maxlength="255"></label>
+  <button class="boton principal" type="submit">Agregar</button>
+</form>
+
+{% for p in preguntas %}
+<details class="hoja" style="margin-top: 10px;">
+  <summary>{{ p.pregunta }}{% if not p.activa %} <span class="pildora neutra">Desactivada</span>{% endif %}</summary>
+  <form method="post" action="{{ url_for('panel_guardar_pregunta') }}" style="margin-top: 14px;">
+    <input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+    <input type="hidden" name="id" value="{{ p.id }}">
+    <label class="campo"><span>Pregunta</span>
+      <input name="pregunta" maxlength="255" required value="{{ p.pregunta }}"></label>
+    <label class="campo"><span>Respuesta</span>
+      <textarea name="respuesta" rows="3" maxlength="4000" required>{{ p.respuesta }}</textarea></label>
+    <label class="campo"><span>Palabras clave</span>
+      <input name="palabras_clave" maxlength="255" value="{{ p.palabras_clave }}"></label>
+    <label class="campo" style="max-width: 220px;"><span>Estado</span>
+      <select name="activa">
+        <option value="1" {{ 'selected' if p.activa }}>Activa</option>
+        <option value="0" {{ 'selected' if not p.activa }}>Desactivada</option>
+      </select></label>
+    <button class="boton principal" type="submit">Guardar cambios</button>
+  </form>
+</details>
+{% endfor %}
+
+<h2 id="pendientes">Lo que el asistente no supo responder</h2>
+<p class="tenue">Se guardan sin números largos ni correos. Conviértalas en pregunta frecuente o descártelas.</p>
+{% if pendientes %}
+<div class="tabla">
+<table>
+  <thead><tr><th>Mensaje</th><th class="num">Veces</th><th>Última vez</th><th></th></tr></thead>
+  <tbody>
+  {% for p in pendientes %}
+    <tr>
+      <td>{{ p.texto }}</td>
+      <td class="num">{{ p.veces }}</td>
+      <td class="tenue">{{ p.ultima.strftime('%Y-%m-%d') }}</td>
+      <td class="num" style="white-space: nowrap;">
+        <a class="boton" href="{{ url_for('panel_preguntas', pregunta=p.texto) }}">Responder</a>
+        <form class="en-linea" method="post" action="{{ url_for('panel_sin_respuesta', identificador=p.id) }}">
+          <input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+          <button class="boton" type="submit">Descartar</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="hoja tenue">Nada pendiente.</p>
+{% endif %}
+{% endblock %}
